@@ -4,7 +4,7 @@
 
 **Project Authors & Co-Developers**
 
-- **Sriram Murali** - [@sriram2705](https://github.com/sriram2705)
+- **Sriram Murali** - [@dev-sriram](https://github.com/dev-sriram)
 - **Cristobal Gonzalez** - [@crgonzalezJAX](https://github.com/crgonzalezJAX)
 
 ## About the Project
