@@ -1,0 +1,7 @@
+streamlit
+pandas
+matplotlib
+openpyxl
+easyocr
+langchain-openai
+langchain-core
