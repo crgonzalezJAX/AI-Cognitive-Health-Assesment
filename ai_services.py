@@ -31,9 +31,7 @@ def extract_handwritten_text(jpg_path):
     jpg_path = Path(jpg_path)
 
     if not jpg_path.is_file():
-
         return "[No handwritten JPG note available.]"
-
     reader = load_ocr_reader()
 
     extracted_lines = reader.readtext(
@@ -41,17 +39,13 @@ def extract_handwritten_text(jpg_path):
         detail=0,
         paragraph=True
     )
-
     ocr_text = "\n".join(extracted_lines).strip()
 
     if not ocr_text:
-
         return "[No readable text detected by OCR.]"
-
     return ocr_text
 
 def prepare_patient_evidence(patient, required_columns):
-
     return {
         column: (
             "Unavailable"
@@ -61,7 +55,6 @@ def prepare_patient_evidence(patient, required_columns):
         for column in required_columns
         if column != "Patient_ID"
     }
-
 
 def pd_is_missing(value):
     """Check whether a patient value is missing."""
@@ -79,7 +72,6 @@ def generate_insights(
 ):
 
     ocr_text = extract_handwritten_text(jpg_path)
-
     structured_data = prepare_patient_evidence(
         patient,
         required_columns
@@ -119,11 +111,8 @@ def generate_followup_response(
 ):
 
     llm = load_llm()
-
-    # Create follow-up LLM chain
+    
     followup_chain = followup_prompt | llm
-
-    # Generate response
     response = followup_chain.invoke({
 
         "patient_evidence": json.dumps(
@@ -138,11 +127,8 @@ def generate_followup_response(
         ),
 
         "ocr_text": ocr_text,
-
         "initial_assessment": initial_assessment,
-
         "chat_history": chat_history,
-
         "question": question
     })
     clean_response = re.sub(
