@@ -93,11 +93,6 @@ def create_patient_chart(patient, selected_patient_id):
 
     ax1.grid(axis="x", alpha=0.2)
     ax1.set_axisbelow(True)
-
-    # --------------------------------------------------
-    # B. Lifestyle indicators
-    # --------------------------------------------------
-
     ax2.set_title("B. Lifestyle Indicators")
     ax2.axis("off")
 
@@ -172,11 +167,9 @@ def create_patient_chart(patient, selected_patient_id):
     ]
 
     for i, (label, column, suffix) in enumerate(health):
-
         value = patient[column]
 
         if label in ["BMI", "CRP"]:
-
             number = numeric_value(patient, column)
 
             display_value = (
@@ -187,7 +180,6 @@ def create_patient_chart(patient, selected_patient_id):
 
         else:
             display_value = show_value(value)
-
         y_position = 0.78 - i * 0.29
 
         ax4.text(
