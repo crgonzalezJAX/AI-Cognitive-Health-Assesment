@@ -42,6 +42,15 @@ def brain_tile(size=56, radius=14):
             f'style="width:{size}px;height:{size}px;border-radius:{radius}px;">')
 
 
+# Status tones: (background, text/border, icon)
+TONES = {
+    "good": ("#E6F6E9", "#0A7A1C", "●"),
+    "caution": ("#FFF4D6", "#8A5A00", "▲"),
+    "concern": ("#FDE8E8", "#B42323", "◆"),
+    "neutral": ("#EEF1F5", "#4A5563", "○"),
+}
+
+
 # --------------------------------------------------
 # Global styling
 # --------------------------------------------------
