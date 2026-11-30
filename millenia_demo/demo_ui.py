@@ -16,18 +16,30 @@ import streamlit as st
 # Colors (blue = this patient, gray = cohort)
 # --------------------------------------------------
 
-PATIENT_BLUE = "#257DE0"
-COHORT_GRAY = "#B8C2CE"
-INK = "#191919"
-INK_SECONDARY = "#5F6B7A"
+# Millenia brand (matches the presentation deck)
+PLUM = "#2A1F49"        # text / dark brand
+PLUM_MID = "#4B2E83"    # banner gradient
+MAGENTA = "#B31166"     # accent
+ORCHID = "#D53DD0"      # outlines / highlights
+PATIENT_BLUE = MAGENTA  # highlighted patient in charts
+COHORT_GRAY = "#CFC4DD"
+INK = PLUM
+INK_SECONDARY = "#6B5E80"
+FONT_STACK = "'Century Gothic', CenturyGothic, 'Poppins', 'Segoe UI', sans-serif"
 
-# Status tones: (background, text/border, icon)
-TONES = {
-    "good": ("#E6F6E9", "#0A7A1C", "●"),
-    "caution": ("#FFF4D6", "#8A5A00", "▲"),
-    "concern": ("#FDE8E8", "#B42323", "◆"),
-    "neutral": ("#EEF1F5", "#4A5563", "○"),
-}
+# Brain icon: the blue brain from slide 1 of the Millenia deck
+import base64 as _b64
+from pathlib import Path as _Path
+
+_ASSETS = _Path(__file__).resolve().parent / "assets"
+BRAIN_PNG = _ASSETS / "millenia_brain.png"
+FAVICON_PNG = _ASSETS / "millenia_favicon.png"
+BRAIN_B64 = _b64.b64encode(BRAIN_PNG.read_bytes()).decode() if BRAIN_PNG.is_file() else ""
+
+
+def brain_tile(size=56, radius=14):
+    return (f'<img class="brain-tile" src="data:image/png;base64,{BRAIN_B64}" alt="Millenia" '
+            f'style="width:{size}px;height:{size}px;border-radius:{radius}px;">')
 
 
 # --------------------------------------------------
@@ -38,67 +50,95 @@ def inject_css():
     st.markdown(
         """
         <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+        :root {
+            --m-plum: #2A1F49; --m-plum-mid: #4B2E83; --m-magenta: #B31166;
+            --m-orchid: #D53DD0; --m-ink2: #6B5E80; --m-line: #E7DDF0;
+            --m-font: 'Century Gothic', CenturyGothic, 'Poppins', 'Segoe UI', sans-serif;
+        }
+        .stApp, .stApp p, .stApp li, .stApp label, .stApp h1, .stApp h2, .stApp h3,
+        .stApp h4, .stApp button, .stApp input, .stApp textarea,
+        .stApp [data-testid="stMarkdownContainer"], .stApp [data-baseweb="select"] div {
+            font-family: var(--m-font) !important;
+        }
+        .stApp h1, .stApp h2, .stApp h3, .stApp h4 {color: var(--m-plum); letter-spacing: -0.01em;}
         .block-container {padding-top: 2rem; padding-bottom: 3rem; max-width: 1250px;}
-        h1, h2, h3 {letter-spacing: -0.01em;}
 
         .hero {
-            background: linear-gradient(120deg, #0F4A96 0%, #1B64BE 55%, #2D82D8 100%);
-            color: #FFFFFF; border-radius: 16px; padding: 1.6rem 1.9rem;
-            margin-bottom: 1.4rem;
+            position: relative; overflow: hidden;
+            background: linear-gradient(115deg, #2A1F49 0%, #3A2766 55%, #4B2E83 100%);
+            color: #FFFFFF; border-radius: 18px; padding: 1.5rem 1.9rem;
+            margin-bottom: 1.3rem; display: flex; gap: 1.2rem; align-items: center;
         }
-        .hero h1 {color: #FFFFFF; font-size: 1.9rem; margin: 0 0 .35rem 0; padding: 0;}
-        .hero p {color: #DCE9FA; margin: 0; font-size: 1rem;}
+        .hero::after {  /* magenta accent block, like the slides */
+            content: ""; position: absolute; top: 0; right: 0; width: 120px; height: 14px;
+            background: #B31166; border-bottom-left-radius: 10px;
+        }
+        .hero .brand {font-size: 2.1rem; font-weight: 700; line-height: 1.1; color: #FFFFFF;
+                      letter-spacing: 0.01em;}
+        .hero .sub {color: #F3C6E4; font-size: 1.02rem; font-weight: 600; margin-top: .15rem;}
+        .hero p {color: #DCD3EC; margin: .45rem 0 0 0; font-size: .95rem;}
         .hero .tag {
-            display: inline-block; background: rgba(255,255,255,.16);
-            border: 1px solid rgba(255,255,255,.35); border-radius: 999px;
-            padding: .15rem .7rem; font-size: .78rem; margin-bottom: .7rem;
+            display: inline-block; background: rgba(255,255,255,.12);
+            border: 1px solid rgba(255,255,255,.3); border-radius: 999px;
+            padding: .12rem .65rem; font-size: .75rem; margin-top: .6rem; color: #FFFFFF;
         }
+        .brain-tile {flex: 0 0 auto; object-fit: cover; display: block;
+                     border: 1px solid rgba(120,190,255,.55);
+                     box-shadow: 0 0 0 3px rgba(37,125,224,.18), 0 6px 18px rgba(24,136,221,.45);}
 
         .card {
-            background: #FFFFFF; border: 1px solid #E1E7EF; border-radius: 14px;
-            padding: 1rem 1.15rem; height: 100%;
-            box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+            background: #FFFFFF; border: 1px solid var(--m-line); border-radius: 14px;
+            padding: 1rem 1.1rem; height: 100%;
+            box-shadow: 0 1px 2px rgba(42, 31, 73, .05);
         }
-        .card .label {color: #5F6B7A; font-size: .8rem; text-transform: uppercase;
-                      letter-spacing: .05em; margin-bottom: .25rem;}
-        .card .value {color: #191919; font-size: 1.65rem; font-weight: 650; line-height: 1.2;}
-        .card .unit {color: #5F6B7A; font-size: .9rem; font-weight: 400;}
-        .card .sub {color: #5F6B7A; font-size: .8rem; margin-top: .35rem;}
+        .card .label {color: var(--m-ink2); font-size: .74rem; text-transform: uppercase;
+                      letter-spacing: .07em; margin-bottom: .3rem; font-weight: 600;}
+        .card .value {color: var(--m-plum); font-size: 1.7rem; font-weight: 700; line-height: 1.15;}
+        .card .unit {color: var(--m-ink2); font-size: .9rem; font-weight: 400;}
+        .card .sub {color: var(--m-ink2); font-size: .8rem; margin-top: .4rem;}
 
         .patient-card {
-            background: #FFFFFF; border: 1px solid #E1E7EF; border-radius: 14px;
-            padding: 1.1rem 1.3rem; margin-bottom: 1rem;
-            display: flex; gap: 2.2rem; flex-wrap: wrap; align-items: center;
+            background: #FFFFFF; border: 1px solid var(--m-line); border-left: 5px solid #B31166;
+            border-radius: 14px; padding: 1.05rem 1.3rem; margin-bottom: 1rem;
+            display: flex; gap: 2.4rem; flex-wrap: wrap; align-items: center;
         }
-        .patient-card .name {font-size: 1.35rem; font-weight: 650; color: #191919;}
-        .patient-card .pid {color: #5F6B7A; font-size: .9rem;}
-        .patient-card .field .k {color: #5F6B7A; font-size: .75rem; text-transform: uppercase;
-                                 letter-spacing: .05em;}
-        .patient-card .field .v {color: #191919; font-size: 1rem; font-weight: 550;}
+        .patient-card .name {font-size: 1.35rem; font-weight: 700; color: var(--m-plum);}
+        .patient-card .pid {color: var(--m-ink2); font-size: .88rem;}
+        .patient-card .field .k {color: var(--m-ink2); font-size: .72rem; text-transform: uppercase;
+                                 letter-spacing: .07em; font-weight: 600;}
+        .patient-card .field .v {color: var(--m-plum); font-size: 1rem; font-weight: 600;}
 
         .pill {
             display: inline-flex; align-items: center; gap: .35rem;
-            border-radius: 999px; padding: .12rem .6rem; font-size: .78rem;
-            font-weight: 600; border: 1px solid; white-space: nowrap;
+            border-radius: 999px; padding: .14rem .62rem; font-size: .76rem;
+            font-weight: 600; border: 1px solid; white-space: nowrap; line-height: 1.4;
         }
 
         .indicator-row {
-            display: flex; justify-content: space-between; align-items: center;
-            padding: .55rem 0; border-bottom: 1px solid #EEF1F5;
+            display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .75rem;
+            padding: .6rem 0; border-bottom: 1px solid #F1EAF6;
         }
         .indicator-row:last-child {border-bottom: none;}
-        .indicator-row .k {color: #3A4554; font-size: .95rem;}
-        .indicator-row .v {display: flex; gap: .6rem; align-items: center;
-                           font-weight: 600; color: #191919;}
+        .indicator-row .k {color: var(--m-plum); font-size: .95rem;}
+        .indicator-row .v {justify-self: end;}
 
-        .section-title {font-size: 1.05rem; font-weight: 650; color: #191919;
-                        margin: 0 0 .4rem 0;}
-        .muted {color: #5F6B7A; font-size: .88rem;}
+        .section-title {font-size: 1.05rem; font-weight: 700; color: var(--m-plum);
+                        margin: 0 0 .45rem 0; padding-left: .55rem;
+                        border-left: 3px solid #D53DD0; line-height: 1.25;}
+        .muted {color: var(--m-ink2); font-size: .88rem;}
 
         .disclaimer {
-            background: #FFF8E6; border: 1px solid #F3DFA8; border-radius: 12px;
-            padding: .8rem 1rem; color: #5C4A12; font-size: .85rem; margin-top: 1.5rem;
+            background: #FBF4FA; border: 1px solid #EBCFE4; border-radius: 12px;
+            padding: .8rem 1rem; color: #5A2F4F; font-size: .85rem; margin-top: 1.5rem;
         }
+        @media (max-width: 640px) {
+            .hero {flex-direction: column; align-items: flex-start; padding: 1.2rem 1.2rem;}
+            .hero .brand {font-size: 1.8rem;}
+        }
+        [data-testid="stSidebar"] .brand-side {display:flex; gap:.6rem; align-items:center;
+            font-weight:700; color:#2A1F49; font-size:1.25rem;}
         </style>
         """,
         unsafe_allow_html=True,
@@ -232,16 +272,25 @@ def pill(tone, label):
 
 def hero():
     st.markdown(
-        """
+        f"""
         <div class="hero">
-            <span class="tag">Academic prototype · Synthetic data</span>
-            <h1>🧠 Cognitive Health Assessment</h1>
-            <p>An interpretable, LLM-assisted view of cognitive, behavioural, lifestyle,
-            and clinical indicators, with Millenia, our AI assistant, explaining the evidence.</p>
+            {brain_tile(64, 16)}
+            <div>
+                <div class="brand">Millenia</div>
+                <div class="sub">AI-Assisted Cognitive Risk Assessment</div>
+                <p>An interpretable view of cognitive, behavioural, lifestyle and clinical
+                indicators, with Millenia explaining the evidence behind every insight.</p>
+                <span class="tag">Academic prototype · Synthetic data</span>
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
+
+
+def sidebar_brand():
+    st.markdown(f'<div class="brand-side">{brain_tile(34, 9)}<span>Millenia</span></div>',
+                unsafe_allow_html=True)
 
 
 def patient_card(patient, patient_id):
@@ -326,62 +375,55 @@ def disclaimer():
 # --------------------------------------------------
 
 def cohort_chart(df, column, patient_value, title, axis_title, x_range, marker_name="This patient"):
-    """Dot strip of every patient in the cohort with this patient highlighted."""
+    """Stacked dot plot: one dot per patient, stacked in neat columns by score."""
 
-    values = pd.to_numeric(df[column], errors="coerce").dropna()
-    ids = df.loc[values.index, "Patient_ID"]
+    values = pd.to_numeric(df[column], errors="coerce")
+    ids = df["Patient_ID"]
+    xs, ys, labels, counts = [], [], [], {}
+    for pid, v in sorted(zip(ids, values), key=lambda t: (t[1], t[0])):
+        if pd.isna(v):
+            continue
+        k = counts.get(v, 0) + 1
+        counts[v] = k
+        xs.append(v); ys.append(k); labels.append(pid)
+    top = max(counts.values()) if counts else 1
 
     fig = go.Figure()
-
-    fig.add_trace(
-        go.Box(
-            x=values,
-            y=["Cohort"] * len(values),
-            name="Cohort",
-            orientation="h",
-            boxpoints="all",
-            jitter=0.55,
-            pointpos=0,
-            marker=dict(color=COHORT_GRAY, size=8, opacity=0.85,
-                        line=dict(color="#FFFFFF", width=1)),
-            line=dict(color="#8C99A8", width=1.5),
-            fillcolor="rgba(184,194,206,0.18)",
-            customdata=ids,
-            hovertemplate="%{customdata}<br>" + axis_title + ": %{x}<extra></extra>",
-            showlegend=True,
-        )
-    )
+    fig.add_trace(go.Scatter(
+        x=xs, y=ys, mode="markers", name="Cohort (1 dot = 1 patient)",
+        marker=dict(color=COHORT_GRAY, size=11, line=dict(color="#FFFFFF", width=1.5)),
+        customdata=labels,
+        hovertemplate="%{customdata}<br>" + axis_title + ": %{x}<extra></extra>",
+    ))
 
     if patient_value is not None:
-        fig.add_trace(
-            go.Scatter(
-                x=[patient_value],
-                y=["Cohort"],
-                mode="markers+text",
-                name=marker_name,
-                marker=dict(color=PATIENT_BLUE, size=16, symbol="diamond",
-                            line=dict(color="#FFFFFF", width=2)),
-                text=[f"{patient_value:g}"],
-                textposition="top center",
-                textfont=dict(color=INK, size=13),
-                hovertemplate=marker_name + "<br>" + axis_title + ": %{x}<extra></extra>",
-            )
-        )
+        y_mark = counts.get(patient_value, 0) + 1.3
+        fig.add_shape(type="line", x0=patient_value, x1=patient_value, y0=0.3, y1=y_mark - 0.4,
+                      line=dict(color=ORCHID, width=1.5, dash="dot"))
+        fig.add_trace(go.Scatter(
+            x=[patient_value], y=[y_mark], mode="markers+text", name=marker_name,
+            marker=dict(color=MAGENTA, size=16, symbol="diamond",
+                        line=dict(color="#FFFFFF", width=2)),
+            text=[f"{patient_value:g}"], textposition="top center",
+            textfont=dict(color=PLUM, size=13, family=FONT_STACK),
+            hovertemplate=marker_name + "<br>" + axis_title + ": %{x}<extra></extra>",
+        ))
+        top = max(top, y_mark + 1)
 
     fig.update_layout(
-        title=dict(text=title, font=dict(size=15, color=INK), x=0, xanchor="left"),
-        height=230,
-        margin=dict(l=10, r=10, t=50, b=40),
-        paper_bgcolor="#FFFFFF",
-        plot_bgcolor="#FFFFFF",
+        title=dict(text=title, font=dict(size=15, color=PLUM, family=FONT_STACK), x=0, xanchor="left"),
+        height=280,
+        margin=dict(l=10, r=10, t=56, b=44),
+        paper_bgcolor="#FFFFFF", plot_bgcolor="#FFFFFF",
         legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="right", x=1,
-                    font=dict(color=INK_SECONDARY, size=12)),
+                    font=dict(color=INK_SECONDARY, size=12, family=FONT_STACK)),
         xaxis=dict(title=dict(text=axis_title, font=dict(color=INK_SECONDARY, size=12)),
-                   range=x_range, gridcolor="#EEF1F5", zeroline=False,
-                   tickfont=dict(color=INK_SECONDARY)),
-        yaxis=dict(showticklabels=False, showgrid=False),
-        font=dict(family="sans-serif"),
-        hoverlabel=dict(bgcolor="#FFFFFF", font_color=INK),
+                   range=x_range, dtick=5 if x_range[1] > 20 else 3, gridcolor="#F1EAF6",
+                   zeroline=False, tickfont=dict(color=INK_SECONDARY), showline=True,
+                   linecolor="#E7DDF0"),
+        yaxis=dict(visible=False, range=[0, top + 0.8]),
+        font=dict(family=FONT_STACK),
+        hoverlabel=dict(bgcolor="#FFFFFF", font_color=PLUM, font_family=FONT_STACK),
     )
     return fig
 
@@ -408,7 +450,7 @@ def qr_png(url, scale=8):
 
     buffer = io.BytesIO()
     segno.make(url, error="m").save(buffer, kind="png", scale=scale, border=2,
-                                    dark="#0F4A96")
+                                    dark="#2A1F49")
     return buffer.getvalue()
 
 

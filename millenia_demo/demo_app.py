@@ -26,10 +26,12 @@ from data_utils import REQUIRED_COLUMNS, get_patient_record, load_and_validate_d
 
 import demo_services as ai  # noqa: E402
 import demo_ui as ui  # noqa: E402
+import streamlit.components.v1 as components  # noqa: E402
+from intro import intro_html  # noqa: E402
 
 st.set_page_config(
-    page_title="Cognitive Health Assessment",
-    page_icon="🧠",
+    page_title="Millenia · Cognitive Risk Assessment",
+    page_icon=str(DEMO_DIR / "assets" / "millenia_favicon.png"),
     layout="wide",
     initial_sidebar_state="auto",
 )
@@ -46,6 +48,34 @@ def secret(name, default=None):
         return st.secrets.get(name, default)
     except Exception:
         return default
+
+
+# --------------------------------------------------
+# Animated intro (once per visit; ?intro=0 in the URL skips it)
+# --------------------------------------------------
+
+def _finish_intro():
+    st.session_state["intro_done"] = True
+
+
+if st.query_params.get("intro") == "0":
+    st.session_state["intro_done"] = True
+
+if not st.session_state.get("intro_done"):
+    st.markdown(
+        "<style>[data-testid='stSidebar'],[data-testid='stSidebarCollapsedControl']{display:none}"
+        ".block-container{padding-top:1.2rem;max-width:1400px}</style>",
+        unsafe_allow_html=True,
+    )
+    components.html(intro_html(ui.BRAIN_B64), height=560)
+    left, _, right = st.columns([1, 3, 1])
+    with left:
+        st.button("Skip intro", on_click=_finish_intro, width="stretch",
+                  icon=":material/fast_forward:")
+    with right:
+        st.button("Start", on_click=_finish_intro, type="primary", width="stretch",
+                  icon=":material/arrow_forward:")
+    st.stop()
 
 
 # --------------------------------------------------
@@ -126,8 +156,8 @@ def show_qr():
 # --------------------------------------------------
 
 with st.sidebar:
-    st.markdown("### 🧠 Cognitive Health")
-    st.caption("LLM-assisted assessment prototype")
+    ui.sidebar_brand()
+    st.caption("AI-assisted cognitive risk assessment")
 
     if APP_URL:
         st.divider()
@@ -180,7 +210,7 @@ def millenia_panel(scope, structured, txt_note, ocr_text, sources_text):
     with st.container(border=True):
         top_l, top_r = st.columns([3, 1], vertical_alignment="center")
         with top_l:
-            st.markdown('<div class="section-title">🤖 Millenia · AI insights</div>',
+            st.markdown('<div class="section-title">Millenia · AI insights</div>',
                         unsafe_allow_html=True)
             st.markdown(f'<div class="muted">{ui.esc(sources_text)}</div>',
                         unsafe_allow_html=True)
@@ -220,7 +250,7 @@ def millenia_panel(scope, structured, txt_note, ocr_text, sources_text):
             key=f"dl_{scope}",
         )
 
-    st.markdown("#### 💬 Follow-up with Millenia")
+    st.markdown("#### Follow-up with Millenia")
     st.caption("Try: *Why this risk level?* · *What should be checked next?* · "
                "*Which factor matters most?*")
     st.session_state.setdefault(chat_key, [])
@@ -301,7 +331,7 @@ def indicator_panels(record):
 
 def cohort_charts(mmse, gds, marker_name="This patient"):
     st.markdown("#### How this profile compares to the 60-patient cohort")
-    st.caption("Each gray dot is one patient; the blue diamond is this profile. Hover for details.")
+    st.caption("Each gray dot is one patient; the pink diamond is this profile. Hover for details.")
     c1, c2 = st.columns(2, gap="medium")
     with c1:
         with st.container(border=True):
@@ -428,7 +458,7 @@ else:
             st.session_state[f"f_{field}"] = value
         st.session_state.pop("custom_profile", None)
 
-    st.markdown("### 🧪 Try it yourself")
+    st.markdown("### Try it yourself")
     st.caption("Build a fictional patient profile, then ask Millenia to assess it. "
                "Please don't enter real personal health information.")
 
