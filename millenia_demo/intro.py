@@ -23,7 +23,11 @@ ROOT_DIR = DEMO_DIR.parent
 
 
 def _thumb_b64(path, width=300):
-    im = Image.open(path).convert("RGB")
+    try:
+        from demo_ui import redacted_note_image
+        im = redacted_note_image(path, path.stem.split("_")[-1])
+    except Exception:
+        im = Image.open(path).convert("RGB")
     im = im.resize((width, int(im.height * width / im.width)), Image.LANCZOS)
     buf = io.BytesIO()
     im.save(buf, "JPEG", quality=72)

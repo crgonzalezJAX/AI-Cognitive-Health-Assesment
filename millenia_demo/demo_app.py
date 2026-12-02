@@ -125,8 +125,8 @@ names = dict(zip(df["Patient_ID"], df["Patient_name"])) if "Patient_name" in df.
 
 
 def patient_label(pid):
-    name = names.get(pid)
-    return f"{pid} · {name}" if isinstance(name, str) and name.strip() else pid
+    # De-identified: patients are listed by ID only
+    return pid
 
 
 # --------------------------------------------------
@@ -184,7 +184,7 @@ mode = st.segmented_control(
 selected_patient_id = None
 if mode == "Explore patients":
     selected_patient_id = st.selectbox(
-        "Choose a patient (60 synthetic records)",
+        "Choose a patient ID (60 synthetic, de-identified records)",
         options=patient_ids,
         index=patient_ids.index("P0003") if "P0003" in patient_ids else 0,
         format_func=patient_label,
@@ -396,8 +396,8 @@ if mode == "Explore patients":
                 st.markdown('<div class="section-title">✍️ Handwritten note (.jpg)</div>',
                             unsafe_allow_html=True)
                 if jpg.is_file():
-                    st.image(str(jpg), width="stretch")
-                    with st.expander("Text Millenia reads from this note (OCR)"):
+                    st.image(ui.redacted_note_image(jpg, pid), width="stretch")
+                    with st.expander("Text Millenia reads from this note (OCR, name redacted)"):
                         st.text(ocr_text)
                 else:
                     st.info("No handwritten note is available for this patient.")

@@ -60,9 +60,46 @@ def load_ocr_cache():
     return {}
 
 
+_NAME_FIELD = re.compile(
+    r"\b(N[a-z]{1,3}e)\s*[:;]\s*.*?(?=\s+(?:ID|Age|Sex|DOB|Date)\b|$)",
+    flags=re.IGNORECASE | re.MULTILINE,
+)
+
+
+@st.cache_data
+def _patient_names():
+    import pandas as pd
+    try:
+        df = pd.read_excel(ROOT_DIR / "cognitive_health_multidomain_50_10-7-26.xlsx")
+        return {str(k).upper(): str(v) for k, v in zip(df["Patient_ID"], df["Patient_name"])}
+    except Exception:
+        return {}
+
+
+def redact_names(text, patient_id=None):
+    """Mask the patient's name in OCR text: the 'Name: ...' field, plus any word
+    that closely matches the patient's first or last name (OCR often misspells it)."""
+    import difflib
+
+    text = _NAME_FIELD.sub(lambda m: f"{m.group(1)}: [redacted]", text or "")
+    # Notes written as "P0017 Carol King 74F ..." : the two words after the ID are the name
+    text = re.sub(r"^(\s*[PpOo0][\w]{3,5})\s+[A-Za-z][\w'-]*\s+[A-Za-z][\w'-]*",
+                  r"\1 [redacted] [redacted]", text, count=1)
+    parts = [p for p in _patient_names().get(str(patient_id).upper(), "").split() if len(p) > 1]
+    if not parts:
+        return text
+
+    def swap(m):
+        w = m.group(0)
+        close = any(difflib.SequenceMatcher(None, w.lower(), p.lower()).ratio() >= 0.75 for p in parts)
+        return "[redacted]" if close else w
+
+    return re.sub(r"[A-Za-z][A-Za-z'_-]+", swap, text)
+
+
 def get_ocr_text(patient_id):
     text = load_ocr_cache().get(str(patient_id).upper())
-    return text if text else "[No handwritten JPG note available.]"
+    return redact_names(text, patient_id) if text else "[No handwritten JPG note available.]"
 
 
 REFERENCE_RANGES = (

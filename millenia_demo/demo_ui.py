@@ -306,8 +306,8 @@ def patient_card(patient, patient_id):
     def get(column):
         return patient[column] if column in patient.index else None
 
-    name = display_text(get("Patient_name"))
-    title = name if name != "Unavailable" else patient_id
+    # De-identified: the card shows the patient ID only, never the name
+    title = f"Patient {patient_id}"
     age = as_number(get("Age"))
     education = as_number(get("Education_Years"))
 
@@ -327,7 +327,7 @@ def patient_card(patient, patient_id):
         <div class="patient-card">
             <div>
                 <div class="name">{esc(title)}</div>
-                <div class="pid">Patient ID · {esc(patient_id)}</div>
+                <div class="pid">🔒 De-identified record · names redacted</div>
             </div>
             {fields_html}
         </div>
@@ -488,3 +488,39 @@ def access_gate(expected_code):
                 else:
                     st.error("That code didn't match. Please try again.")
     return False
+
+
+# --------------------------------------------------
+# De-identification: black out the name on handwritten notes
+# --------------------------------------------------
+
+import json as _json
+from functools import lru_cache as _lru_cache
+
+_REDACT_BOXES = _ASSETS.parent / "redact_boxes.json"
+
+
+@_lru_cache(maxsize=1)
+def _redact_boxes():
+    if _REDACT_BOXES.is_file():
+        return _json.loads(_REDACT_BOXES.read_text(encoding="utf-8"))
+    return {}
+
+
+def redacted_note_image(path, patient_id):
+    """Open a handwritten note and cover the patient's name with a labelled bar.
+    The original image file is never changed."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    img = Image.open(path).convert("RGB")
+    d = ImageDraw.Draw(img)
+    for x0, y0, x1, y1 in _redact_boxes().get(str(patient_id).upper(), []):
+        d.rectangle([x0, y0, x1, y1], fill=(42, 31, 73))
+        try:
+            font = ImageFont.truetype("DejaVuSans-Bold.ttf", max(10, int((y1 - y0) * 0.5)))
+        except OSError:
+            font = ImageFont.load_default()
+        if x1 - x0 > (y1 - y0) * 3:
+            d.text(((x0 + x1) / 2, (y0 + y1) / 2), "REDACTED", fill=(255, 255, 255),
+                   font=font, anchor="mm")
+    return img
